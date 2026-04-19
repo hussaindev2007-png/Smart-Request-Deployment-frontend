@@ -3872,6 +3872,188 @@
 
 
 
+// import React, { useState, useEffect } from 'react';
+// import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+// import { useNavigate } from 'react-router-dom';
+// import { toast } from 'react-toastify';
+// import { 
+//     Loader2, BrainCircuit, LogOut, MessageSquare, 
+//     Zap, Activity, Target, LayoutDashboard, Sparkles
+// } from 'lucide-react';
+// import api from '../api/axios'; 
+
+// const Dashboard = () => {
+//     const navigate = useNavigate();
+//     const queryClient = useQueryClient();
+    
+//     const rawUser = localStorage.getItem('user');
+//     const user = rawUser ? JSON.parse(rawUser) : null;
+//     const userId = user?._id || user?.id;
+//     const userRole = user?.role?.toLowerCase();
+    
+//     const [viewMode, setViewMode] = useState(userRole === 'both' ? 'helper' : userRole);
+//     const [description, setDescription] = useState('');
+
+//     // --- AI ANALYSIS LOGIC ---
+//     // Ye function description ke keywords dekh kar fields khud set karega
+//     const analyzeTaskWithAI = (desc) => {
+//         const text = desc.toLowerCase();
+        
+//         // 1. Auto Category
+//         let category = "General";
+//         if (text.includes("react") || text.includes("css") || text.includes("frontend") || text.includes("ui")) category = "Frontend";
+//         else if (text.includes("node") || text.includes("api") || text.includes("mongodb") || text.includes("backend")) category = "Backend";
+//         else if (text.includes("design") || text.includes("figma") || text.includes("tailwind")) category = "UI/UX";
+
+//         // 2. Auto Urgency
+//         let urgency = "Medium";
+//         if (text.includes("urgent") || text.includes("error") || text.includes("crash") || text.includes("immediate")) urgency = "High";
+//         else if (text.includes("later") || text.includes("whenever") || text.includes("feedback")) urgency = "Low";
+
+//         // 3. Auto Title (First line or first 40 chars)
+//         const title = desc.split('\n')[0].substring(0, 40) + (desc.length > 40 ? "..." : "");
+
+//         return { title, category, urgency, location: "Remote" };
+//     };
+
+//     // 1. Fetch Requests
+//     const { data: requestsData, isLoading } = useQuery({
+//         queryKey: ['requests', viewMode, userId],
+//         queryFn: async () => {
+//             const endpoint = viewMode === 'helper' ? `/requests` : `/requests/my-requests/${userId}`;
+//             const res = await api.get(endpoint); 
+//             return res.data.data || []; 
+//         },
+//         enabled: !!userId,
+//     });
+
+//     const requests = Array.isArray(requestsData) ? requestsData : [];
+
+//     // 2. Mutation (AI Processed Data bhej raha hye)
+//     const createMutation = useMutation({
+//         mutationFn: (aiData) => api.post('/requests', { ...aiData, description, userId }),
+//         onSuccess: () => {
+//             queryClient.invalidateQueries(['requests']);
+//             setDescription('');
+//             toast.success("AI ANALYZED & BROADCASTED!");
+//         },
+//     });
+
+//    const handleBroadcast = () => {
+//     // Frontend par kuch analyze karne ki zaroorat nahi
+//     // Backend ka Groq AI khud title aur category nikal lega
+//     createMutation.mutate({ 
+//         description: description, 
+//         userId: userId,
+//         location: "Remote" // Optional
+//     });
+// };
+
+//     const handleLogout = () => {
+//         localStorage.clear();
+//         navigate('/login');
+//     };
+
+//     if (isLoading) return <div className="h-screen flex items-center justify-center bg-[#fcfaf7]"><Loader2 className="animate-spin text-[#0e8a74] w-10 h-10" /></div>;
+
+//     return (
+//         <div className="min-h-screen bg-[#fcfaf7] text-[#112623]">
+//             <nav className="max-w-7xl mx-auto px-6 py-6 flex justify-between items-center">
+//                 <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/')}>
+//                     <div className="bg-[#0e8a74] p-2 rounded-lg text-white shadow-lg"><Activity size={20} /></div>
+//                     <span className="text-xl font-bold tracking-tight uppercase italic text-[#1a2523]">HelpHub AI</span>
+//                 </div>
+//                 <div className="flex items-center gap-4">
+//                     {userRole === 'both' && (
+//                         <div className="bg-gray-100 p-1 rounded-xl flex border border-gray-200">
+//                             <button onClick={() => setViewMode('helper')} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'helper' ? 'bg-white text-[#0e8a74] shadow-sm' : 'text-gray-400'}`}>Helper</button>
+//                             <button onClick={() => setViewMode('seeker')} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'seeker' ? 'bg-white text-[#0e8a74] shadow-sm' : 'text-gray-400'}`}>Seeker</button>
+//                         </div>
+//                     )}
+//                     <button onClick={handleLogout} className="text-gray-400 hover:text-red-500 p-2 transition-colors"><LogOut size={20} /></button>
+//                 </div>
+//             </nav>
+
+//             <main className="max-w-7xl mx-auto px-6 pb-20">
+//                 <div className="bg-[#1a2523] rounded-[40px] p-10 shadow-2xl mb-12 flex flex-col items-center text-center relative overflow-hidden">
+//                     <div className="absolute top-0 right-0 p-10 opacity-10"><Sparkles size={120} className="text-[#0e8a74]" /></div>
+//                     <div className="flex items-center gap-2 text-[#0e8a74] mb-4">
+//                         <BrainCircuit size={18} />
+//                         <span className="uppercase tracking-[0.2em] text-[10px] font-black italic">Neural Grid Active</span>
+//                     </div>
+//                     <h1 className="text-4xl lg:text-5xl font-bold text-white leading-tight italic">
+//                         {viewMode === 'helper' ? "AI Matchmaking Feed" : "Smart Request Deployment"}
+//                     </h1>
+//                 </div>
+
+//                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+//                     {viewMode === 'helper' ? (
+//                         <div className="lg:col-span-12 space-y-8">
+//                             <h2 className="text-3xl font-black italic uppercase flex items-center gap-3"><Zap className="text-[#0e8a74]" /> Live Signals</h2>
+//                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+//                                 {requests.filter(r => r.status === 'Open').map((req) => (
+//                                     <div key={req._id} className="bg-white p-8 rounded-[32px] border border-gray-100 shadow-sm hover:border-[#0e8a74]/30 transition-all flex flex-col">
+//                                         <div className="flex justify-between mb-4">
+//                                             <span className="bg-[#e2f1ee] text-[#0e8a74] px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest">{req.category}</span>
+//                                             <span className={`text-[9px] font-bold px-2 py-0.5 rounded uppercase ${req.urgency === 'High' ? 'bg-red-100 text-red-600' : 'bg-gray-100 text-gray-500'}`}>{req.urgency}</span>
+//                                         </div>
+//                                         <h4 className="font-bold text-lg mb-2 uppercase italic">{req.title}</h4>
+//                                         <p className="text-gray-500 text-xs line-clamp-3 mb-8 font-medium">{req.description}</p>
+//                                         <button onClick={() => api.put(`/requests/accept/${req._id}`, { helperId: userId }).then(() => queryClient.invalidateQueries(['requests']))} className="mt-auto w-full bg-[#1a2523] text-white py-3 rounded-2xl font-black uppercase italic text-[10px] hover:bg-[#0e8a74] transition-all">Accept Signal</button>
+//                                     </div>
+//                                 ))}
+//                             </div>
+//                         </div>
+//                     ) : (
+//                         <>
+//                             <div className="lg:col-span-7 bg-[#f7f2ed] rounded-[40px] p-10 border border-[#eee8e2]">
+//                                 <h2 className="text-3xl font-black italic uppercase mb-8 flex items-center gap-3"><LayoutDashboard size={24} /> Neural History</h2>
+//                                 <div className="space-y-4">
+//                                     {requests.map((req) => (
+//                                         <div key={req._id} className="bg-white p-6 rounded-3xl flex justify-between items-center shadow-sm">
+//                                             <div className="flex gap-4 items-center">
+//                                                 <div className="bg-[#fcfaf7] p-3 rounded-2xl text-[#0e8a74]"><MessageSquare size={20} /></div>
+//                                                 <div>
+//                                                     <h3 className="font-bold uppercase italic text-[11px]">{req.title}</h3>
+//                                                     <p className="text-gray-400 text-[9px] uppercase font-bold">{req.category} • {req.urgency} Priority</p>
+//                                                 </div>
+//                                             </div>
+//                                             <span className="text-[9px] font-black px-3 py-1 rounded-md bg-green-50 text-green-600">{req.status}</span>
+//                                         </div>
+//                                     ))}
+//                                 </div>
+//                             </div>
+
+//                             <div className="lg:col-span-5 bg-[#1a2523] rounded-[40px] p-10 text-white shadow-xl h-fit">
+//                                 <h2 className="text-3xl font-black italic uppercase mb-4 flex items-center gap-3"><Sparkles className="text-[#0e8a74]" /> AI Deploy</h2>
+//                                 <p className="text-gray-400 text-[10px] mb-6 uppercase font-bold tracking-widest">Just describe your problem. Our AI will handle Category, Urgency, and Tagging.</p>
+//                                 <textarea 
+//                                     placeholder="e.g. My React app is crashing on login with a 401 error. Need help immediately!" 
+//                                     className="w-full bg-white/5 border border-white/10 rounded-[32px] p-6 h-64 outline-none focus:border-[#0e8a74] text-sm mb-6 resize-none transition-all shadow-inner"
+//                                     value={description}
+//                                     onChange={(e) => setDescription(e.target.value)}
+//                                 />
+//                                 <button 
+//                                     onClick={handleBroadcast}
+//                                     disabled={createMutation.isPending || !description.trim()}
+//                                     className="w-full bg-[#0e8a74] py-5 rounded-full font-black uppercase italic tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 text-xs shadow-lg shadow-[#0e8a74]/20"
+//                                 >{createMutation.isPending ? "AI Processing..." : "Launch AI Broadcast"}</button>
+//                             </div>
+//                         </>
+//                     )}
+//                 </div>
+//             </main>
+//         </div>
+//     );
+// };
+
+// export default Dashboard;
+
+
+
+
+
+
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
@@ -3926,7 +4108,9 @@ const Dashboard = () => {
         },
         enabled: !!userId,
     });
-
+useEffect(() => {
+         if (!user) navigate('/login');
+     }, [user, navigate]);
     const requests = Array.isArray(requestsData) ? requestsData : [];
 
     // 2. Mutation (AI Processed Data bhej raha hye)
